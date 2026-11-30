@@ -37,7 +37,7 @@ Con respuesta simple, un `isAuthorized: false` produce 403 desde API Gateway. El
 ## Limitaciones
 
 - No revisa la lista de roles permitidos por ruta; solo exige que `rol` exista. La autorizacion fina queda en los microservicios.
-- El despliegue descrito no fue probado contra una cuenta de AWS; solo se probaron los tests locales.
+- La funcion se desplego con CloudFormation y el pipeline, y se probo en AWS con tokens validos e invalidos. El despliegue manual por consola descrito arriba no se probo.
 
 ## Pipeline
 
