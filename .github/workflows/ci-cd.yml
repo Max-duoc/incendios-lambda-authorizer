@@ -1,0 +1,53 @@
+name: CI/CD Lambda Authorizer
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  FUNCTION_NAME: incendios-jwt-authorizer
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Ejecutar tests
+        run: node --test
+
+  desplegar:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Publicar el codigo de la Lambda
+        run: |
+          zip -q lambda.zip index.mjs package.json
+          aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb://lambda.zip --query CodeSha256
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION_NAME"
+      - name: Comprobar que rechaza un token invalido
+        run: |
+          aws lambda invoke --function-name "$FUNCTION_NAME" --cli-binary-format raw-in-base64-out \
+            --payload '{"headers":{"authorization":"Bearer invalido"}}' respuesta.json
+          jq -e '.isAuthorized == false' respuesta.json

@@ -1,0 +1,12 @@
+{
+  "name": "lambda-authorizer",
+  "version": "1.0.0",
+  "description": "Lambda Authorizer HTTP API (payload 2.0) para JWT HS256",
+  "type": "module",
+  "main": "index.mjs",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test"
+  }
+}
